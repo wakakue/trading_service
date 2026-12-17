@@ -39,24 +39,10 @@ services:
     networks:
       - exchange-net
 
-  # Разовый контейнер: чинит владельца volume kafka_data (образ работает под uid 1000,
-  # свежий named volume создаётся от root и Kafka не может в него писать)
-  kafka-data-init:
-    image: alpine:3.20
-    container_name: kafka-data-init
-    restart: "no"
-    volumes:
-      - kafka_data:/kafka
-    command: ["sh", "-c", "chown -R 1000:1000 /kafka"]
-    networks:
-      - exchange-net
-
   kafka:
     image: apache/kafka:3.9.0
     container_name: kafka
-    depends_on:
-      kafka-data-init:
-        condition: service_completed_successfully
+    user: "0:0"
     environment:
       - CLUSTER_ID=5L6g3nShT-eMCtK--X86sw
       - KAFKA_NODE_ID=1
@@ -77,25 +63,6 @@ services:
       - "9094:9094"
     volumes:
       - kafka_data:/kafka/kraft-combined-logs
-    networks:
-      - exchange-net
-
-  # Разовый контейнер: создаёт топики с нужным числом партиций и завершается
-  kafka-init:
-    image: apache/kafka:3.9.0
-    container_name: kafka-init
-    depends_on:
-      - kafka
-    restart: "no"
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - |
-        until /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9094 --list >/dev/null 2>&1; do
-          echo "waiting for kafka..."; sleep 2
-        done
-        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9094 --create --if-not-exists --topic trades --partitions 3 --replication-factor 1
-        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9094 --create --if-not-exists --topic order-events --partitions 3 --replication-factor 1
-        echo "topics ready"
     networks:
       - exchange-net
 
