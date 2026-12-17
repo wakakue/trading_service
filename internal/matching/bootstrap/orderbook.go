@@ -1,7 +1,6 @@
 package bootstrap
 
 import (
-	"fmt"
 	"log"
 
 	"exchange/config"
@@ -11,7 +10,7 @@ import (
 func InitOrderBook(cfg *config.Config) *redisstorage.OrderBook {
 	book, err := redisstorage.NewOrderBook(cfg.Redis.Addr(), cfg.Redis.Password, cfg.Redis.DB)
 	if err != nil {
-		log.Panic(fmt.Sprintf("ошибка подключения к Redis, %v", err))
+		log.Panicf("ошибка подключения к Redis, %v", err)
 	}
 	return book
 }

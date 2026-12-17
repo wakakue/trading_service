@@ -1,7 +1,6 @@
 package bootstrap
 
 import (
-	"fmt"
 	"log"
 
 	"exchange/config"
@@ -11,7 +10,7 @@ import (
 func InitPGStorage(cfg *config.Config) *pgstorage.PGstorage {
 	storage, err := pgstorage.NewPGStorage(cfg.Database.PostgresDSN())
 	if err != nil {
-		log.Panic(fmt.Sprintf("ошибка инициализации БД, %v", err))
+		log.Panicf("ошибка инициализации БД, %v", err)
 	}
 	return storage
 }

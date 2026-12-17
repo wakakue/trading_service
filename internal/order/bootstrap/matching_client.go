@@ -1,7 +1,6 @@
 package bootstrap
 
 import (
-	"fmt"
 	"log"
 
 	"exchange/config"
@@ -16,7 +15,7 @@ import (
 func InitMatchingClient(cfg *config.Config) *matchingclient.Client {
 	conn, err := grpc.NewClient(cfg.GRPC.MatchingAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
-		log.Panic(fmt.Sprintf("ошибка создания gRPC-клиента Matching, %v", err))
+		log.Panicf("ошибка создания gRPC-клиента Matching, %v", err)
 	}
 	return matchingclient.NewClient(matchingpb.NewMatchingServiceClient(conn))
 }
