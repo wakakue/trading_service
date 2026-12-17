@@ -12,6 +12,7 @@ type orderService interface {
 	PlaceOrder(ctx context.Context, order *models.Order) (*models.Order, error)
 	CancelOrder(ctx context.Context, userID, orderID string) error
 	GetOrder(ctx context.Context, orderID string) (*models.Order, error)
+	GetBalances(ctx context.Context, userID string) ([]*models.Account, error)
 	Deposit(ctx context.Context, userID, asset, amount string) (*models.Account, error)
 }
 

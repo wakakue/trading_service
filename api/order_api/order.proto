@@ -35,6 +35,12 @@ service OrderService {
         };
     }
 
+    rpc GetBalances (GetBalancesRequest) returns (GetBalancesResponse) {
+        option (google.api.http) = {
+            get: "/v1/accounts/{user_id}/balances"
+        };
+    }
+
     // Пополнение баланса: нужно, чтобы было с чем торговать (без платёжной системы).
     rpc Deposit (DepositRequest) returns (DepositResponse) {
         option (google.api.http) = {
@@ -85,6 +91,20 @@ message GetOrderResponse {
     exchange.models.v1.OrderModel order = 1;
 }
 
+message GetBalancesRequest {
+    string user_id = 1;
+}
+
+message GetBalancesResponse {
+    repeated Balance balances = 1;
+}
+
+message Balance {
+    string asset     = 1;
+    string available = 2;
+    string locked    = 3;
+}
+
 message DepositRequest {
     string user_id = 1;
     string asset   = 2;
@@ -92,6 +112,7 @@ message DepositRequest {
 }
 
 message DepositResponse {
-    string available = 1;
-    string locked    = 2;
+    string asset     = 1;
+    string available = 2;
+    string locked    = 3;
 }

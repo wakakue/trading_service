@@ -1,6 +1,11 @@
 package pgstorage
 
-import "context"
+import (
+	"context"
+	"errors"
+)
+
+var errNotImplemented = errors.New("not implemented")
 
 // TODO: MarkEventProcessed: INSERT INTO processed_events (consumer, event_id) VALUES ($1, $2)
 // ON CONFLICT DO NOTHING; если RowsAffected() == 0, то это дубликат (вернуть false).

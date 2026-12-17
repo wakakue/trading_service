@@ -6,8 +6,7 @@
   },
   "tags": [
     {
-      "name": "OrderService",
-      "description": "Внешний API биржи. Доступен по gRPC и через REST (gRPC-Gateway)."
+      "name": "OrderService"
     }
   ],
   "consumes": [
@@ -43,6 +42,36 @@
             "schema": {
               "$ref": "#/definitions/v1DepositRequest"
             }
+          }
+        ],
+        "tags": [
+          "OrderService"
+        ]
+      }
+    },
+    "/v1/accounts/{userId}/balances": {
+      "get": {
+        "operationId": "OrderService_GetBalances",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetBalancesResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "type": "string"
           }
         ],
         "tags": [
@@ -181,11 +210,14 @@
     "protobufAny": {
       "type": "object",
       "properties": {
-        "@type": {
+        "typeUrl": {
           "type": "string"
+        },
+        "value": {
+          "type": "string",
+          "format": "byte"
         }
-      },
-      "additionalProperties": true
+      }
     },
     "rpcStatus": {
       "type": "object",
@@ -200,9 +232,22 @@
         "details": {
           "type": "array",
           "items": {
-            "type": "object",
             "$ref": "#/definitions/protobufAny"
           }
+        }
+      }
+    },
+    "v1Balance": {
+      "type": "object",
+      "properties": {
+        "asset": {
+          "type": "string"
+        },
+        "available": {
+          "type": "string"
+        },
+        "locked": {
+          "type": "string"
         }
       }
     },
@@ -264,11 +309,25 @@
     "v1DepositResponse": {
       "type": "object",
       "properties": {
+        "asset": {
+          "type": "string"
+        },
         "available": {
           "type": "string"
         },
         "locked": {
           "type": "string"
+        }
+      }
+    },
+    "v1GetBalancesResponse": {
+      "type": "object",
+      "properties": {
+        "balances": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/v1Balance"
+          }
         }
       }
     },
@@ -302,8 +361,7 @@
           "$ref": "#/definitions/v1OrderType"
         },
         "price": {
-          "type": "string",
-          "title": "пусто для market"
+          "type": "string"
         },
         "quantity": {
           "type": "string"
@@ -343,8 +401,7 @@
       "type": "object",
       "properties": {
         "clientOrderId": {
-          "type": "string",
-          "title": "ключ идемпотентности"
+          "type": "string"
         },
         "userId": {
           "type": "string"

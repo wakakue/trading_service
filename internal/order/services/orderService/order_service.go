@@ -14,9 +14,11 @@ var ErrNotImplemented = errors.New("not implemented")
 type OrderStorage interface {
 	CreateUser(ctx context.Context, email, passwordHash string) (*models.User, error)
 	GetOrder(ctx context.Context, orderID string) (*models.Order, error)
+	GetInstrument(ctx context.Context, symbol string) (*models.Instrument, error)
+	GetBalances(ctx context.Context, userID string) ([]*models.Account, error)
 	// CreateOrderWithReserve в ОДНОЙ транзакции резервирует баланс (available -> locked)
 	// и вставляет заявку. Если денег не хватает, возвращает ошибку.
-	CreateOrderWithReserve(ctx context.Context, order *models.Order) error
+	CreateOrderWithReserve(ctx context.Context, order *models.Order, instrument *models.Instrument) (*models.Order, error)
 	UpdateOrderStatus(ctx context.Context, orderID string, status models.OrderStatus) error
 	Deposit(ctx context.Context, userID, asset, amount string) (*models.Account, error)
 	// MarkEventProcessed возвращает false, если событие уже обрабатывалось (дубликат из Kafka).

@@ -56,3 +56,12 @@ type Account struct {
 	Available string
 	Locked    string
 }
+
+type Instrument struct {
+	Symbol     string
+	BaseAsset  string
+	QuoteAsset string
+	TickSize   string
+	LotSize    string
+	IsActive   bool
+}
