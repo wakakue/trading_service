@@ -29,7 +29,7 @@ const (
 
 // Order: цена и количества хранятся строками-decimal (см. shopspring/decimal в сервисе).
 type Order struct {
-	ID            string
+	ID            int64
 	ClientOrderID string
 	UserID        string
 	Symbol        string

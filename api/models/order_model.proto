@@ -27,7 +27,7 @@ enum OrderStatus {
 
 // Цены и количества передаются строками (decimal), а не float, чтобы не терять точность.
 message OrderModel {
-    string      id              = 1;
+    int64       id              = 1;
     string      client_order_id = 2;
     string      user_id         = 3;
     string      symbol          = 4;

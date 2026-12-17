@@ -13,7 +13,7 @@ var ErrNotImplemented = errors.New("not implemented")
 // OrderBook: книга заявок (в Redis: ZSET на bids и asks по каждому инструменту).
 type OrderBook interface {
 	Add(ctx context.Context, o *models.Order) error
-	Remove(ctx context.Context, symbol, orderID string) error
+	Remove(ctx context.Context, symbol string, orderID int64) error
 	// BestOpposite возвращает лучшую встречную заявку (nil, если книга пуста).
 	// Для buy это минимальный ask, для sell максимальный bid; внутри цены сначала старая (по Seq).
 	BestOpposite(ctx context.Context, symbol string, side models.Side) (*models.Order, error)
@@ -74,7 +74,7 @@ func (e *Engine) Submit(ctx context.Context, o *models.Order) ([]*models.Trade, 
 }
 
 // Cancel убирает заявку из книги (TODO: book.Remove + событие order-events "cancelled" в outbox).
-func (e *Engine) Cancel(ctx context.Context, symbol, orderID string) error {
+func (e *Engine) Cancel(ctx context.Context, symbol string, orderID int64) error {
 	l := e.lockFor(symbol)
 	l.Lock()
 	defer l.Unlock()

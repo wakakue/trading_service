@@ -10,7 +10,7 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-func (s *OrderService) GetOrder(ctx context.Context, orderID string) (*models.Order, error) {
+func (s *OrderService) GetOrder(ctx context.Context, orderID int64) (*models.Order, error) {
 	return s.storage.GetOrder(ctx, orderID)
 }
 

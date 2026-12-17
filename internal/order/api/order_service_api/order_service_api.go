@@ -10,8 +10,8 @@ import (
 type orderService interface {
 	CreateUser(ctx context.Context, email, password string) (*models.User, error)
 	PlaceOrder(ctx context.Context, order *models.Order) (*models.Order, error)
-	CancelOrder(ctx context.Context, userID, orderID string) error
-	GetOrder(ctx context.Context, orderID string) (*models.Order, error)
+	CancelOrder(ctx context.Context, userID string, orderID int64) error
+	GetOrder(ctx context.Context, orderID int64) (*models.Order, error)
 	GetBalances(ctx context.Context, userID string) ([]*models.Account, error)
 	Deposit(ctx context.Context, userID, asset, amount string) (*models.Account, error)
 }

@@ -48,7 +48,7 @@ func (b *OrderBook) Add(ctx context.Context, o *models.Order) error {
 }
 
 // TODO: ZREM + DEL order:{id}
-func (b *OrderBook) Remove(ctx context.Context, symbol, orderID string) error {
+func (b *OrderBook) Remove(ctx context.Context, symbol string, orderID int64) error {
 	return errNotImplemented
 }
 

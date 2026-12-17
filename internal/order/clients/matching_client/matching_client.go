@@ -28,6 +28,6 @@ func (c *Client) PlaceOrder(ctx context.Context, order *models.Order) (models.Or
 }
 
 // TODO: c.grpc.CancelOrder(ctx, &matchingpb.CancelOrderRequest{OrderId: ..., Symbol: ...})
-func (c *Client) CancelOrder(ctx context.Context, orderID, symbol string) error {
+func (c *Client) CancelOrder(ctx context.Context, orderID int64, symbol string) error {
 	return errNotImplemented
 }

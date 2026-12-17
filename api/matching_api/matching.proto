@@ -17,7 +17,7 @@ service MatchingService {
 }
 
 message PlaceOrderRequest {
-    string                       order_id = 1;
+    int64                        order_id = 1;
     string                       user_id  = 2;
     string                       symbol   = 3;
     exchange.models.v1.Side      side     = 4;
@@ -32,7 +32,7 @@ message PlaceOrderResponse {
 }
 
 message CancelOrderRequest {
-    string order_id = 1;
+    int64  order_id = 1;
     string symbol   = 2;
 }
 

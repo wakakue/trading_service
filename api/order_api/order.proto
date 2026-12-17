@@ -76,7 +76,7 @@ message PlaceOrderResponse {
 
 message CancelOrderRequest {
     string user_id  = 1;
-    string order_id = 2;
+    int64  order_id = 2;
 }
 
 message CancelOrderResponse {
@@ -84,7 +84,7 @@ message CancelOrderResponse {
 }
 
 message GetOrderRequest {
-    string order_id = 1;
+    int64 order_id = 1;
 }
 
 message GetOrderResponse {

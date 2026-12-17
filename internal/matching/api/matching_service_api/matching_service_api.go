@@ -9,7 +9,7 @@ import (
 
 type matchingEngine interface {
 	Submit(ctx context.Context, o *models.Order) ([]*models.Trade, error)
-	Cancel(ctx context.Context, symbol, orderID string) error
+	Cancel(ctx context.Context, symbol string, orderID int64) error
 	Depth(ctx context.Context, symbol string, levels int) ([]models.Level, []models.Level, error)
 }
 

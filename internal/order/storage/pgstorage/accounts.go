@@ -173,12 +173,12 @@ const orderColumns = `id, client_order_id, user_id, symbol, side, type, price::t
 	quantity::text, filled_quantity::text, status, created_at, updated_at`
 
 // GetOrder возвращает заявку по её идентификатору.
-func (s *PGstorage) GetOrder(ctx context.Context, orderID string) (*models.Order, error) {
-	query := `SELECT ` + orderColumns + ` FROM orders WHERE id = $1::uuid`
+func (s *PGstorage) GetOrder(ctx context.Context, orderID int64) (*models.Order, error) {
+	query := `SELECT ` + orderColumns + ` FROM orders WHERE id = $1`
 	order, err := scanOrder(s.db.QueryRow(ctx, query, orderID))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, fmt.Errorf("%w: %s", ErrOrderNotFound, orderID)
+			return nil, fmt.Errorf("%w: %d", ErrOrderNotFound, orderID)
 		}
 		return nil, fmt.Errorf("get order: %w", err)
 	}
@@ -250,14 +250,14 @@ func (s *PGstorage) CreateOrderWithReserve(ctx context.Context, order *models.Or
 }
 
 // UpdateOrderStatus обновляет статус заявки.
-func (s *PGstorage) UpdateOrderStatus(ctx context.Context, orderID string, status models.OrderStatus) error {
-	const query = `UPDATE orders SET status = $2, updated_at = now() WHERE id = $1::uuid`
+func (s *PGstorage) UpdateOrderStatus(ctx context.Context, orderID int64, status models.OrderStatus) error {
+	const query = `UPDATE orders SET status = $2, updated_at = now() WHERE id = $1`
 	tag, err := s.db.Exec(ctx, query, orderID, string(status))
 	if err != nil {
 		return fmt.Errorf("update order status: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("%w: %s", ErrOrderNotFound, orderID)
+		return fmt.Errorf("%w: %d", ErrOrderNotFound, orderID)
 	}
 	return nil
 }

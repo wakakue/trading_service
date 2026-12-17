@@ -23,7 +23,7 @@ const (
 // Order: заявка внутри книги. Remaining уменьшается по мере исполнения.
 // Seq (глобально растущий номер) нужен для приоритета по времени на одном уровне цены.
 type Order struct {
-	ID        string
+	ID        int64
 	UserID    string
 	Symbol    string
 	Side      Side
@@ -36,13 +36,13 @@ type Order struct {
 }
 
 type Trade struct {
-	ID          string
+	ID          int64
 	Sequence    int64 // порядковый номер сделки внутри инструмента
 	Symbol      string
 	Price       decimal.Decimal
 	Quantity    decimal.Decimal
-	BuyOrderID  string
-	SellOrderID string
+	BuyOrderID  int64
+	SellOrderID int64
 	BuyerID     string
 	SellerID    string
 	ExecutedAt  time.Time

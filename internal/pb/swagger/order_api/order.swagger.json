@@ -6,7 +6,8 @@
   },
   "tags": [
     {
-      "name": "OrderService"
+      "name": "OrderService",
+      "description": "Внешний API биржи. Доступен по gRPC и через REST (gRPC-Gateway)."
     }
   ],
   "consumes": [
@@ -165,7 +166,8 @@
             "name": "orderId",
             "in": "path",
             "required": true,
-            "type": "string"
+            "type": "string",
+            "format": "int64"
           }
         ],
         "tags": [
@@ -210,14 +212,11 @@
     "protobufAny": {
       "type": "object",
       "properties": {
-        "typeUrl": {
+        "@type": {
           "type": "string"
-        },
-        "value": {
-          "type": "string",
-          "format": "byte"
         }
-      }
+      },
+      "additionalProperties": true
     },
     "rpcStatus": {
       "type": "object",
@@ -232,6 +231,7 @@
         "details": {
           "type": "array",
           "items": {
+            "type": "object",
             "$ref": "#/definitions/protobufAny"
           }
         }
@@ -258,7 +258,8 @@
           "type": "string"
         },
         "orderId": {
-          "type": "string"
+          "type": "string",
+          "format": "int64"
         }
       }
     },
@@ -326,6 +327,7 @@
         "balances": {
           "type": "array",
           "items": {
+            "type": "object",
             "$ref": "#/definitions/v1Balance"
           }
         }
@@ -343,7 +345,8 @@
       "type": "object",
       "properties": {
         "id": {
-          "type": "string"
+          "type": "string",
+          "format": "int64"
         },
         "clientOrderId": {
           "type": "string"
@@ -361,7 +364,8 @@
           "$ref": "#/definitions/v1OrderType"
         },
         "price": {
-          "type": "string"
+          "type": "string",
+          "title": "пусто для market"
         },
         "quantity": {
           "type": "string"
@@ -401,7 +405,8 @@
       "type": "object",
       "properties": {
         "clientOrderId": {
-          "type": "string"
+          "type": "string",
+          "title": "ключ идемпотентности"
         },
         "userId": {
           "type": "string"

@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS accounts (
 );
 
 CREATE TABLE IF NOT EXISTS orders (
-    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id              BIGSERIAL PRIMARY KEY,
     client_order_id VARCHAR(64) NOT NULL,
     user_id         BIGINT       NOT NULL REFERENCES users(id),
     symbol          VARCHAR(20) NOT NULL REFERENCES instruments(symbol),
