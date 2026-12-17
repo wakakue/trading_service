@@ -1,0 +1,56 @@
+syntax = "proto3";
+
+package exchange.matching.v1;
+option go_package = "exchange/internal/pb/matching_api";
+
+import "models/order_model.proto";
+
+// Внутренний API: его вызывает только Order Service (по gRPC). Наружу не публикуется.
+service MatchingService {
+    // Order Service передаёт принятую заявку (средства уже зарезервированы) в движок.
+    rpc PlaceOrder (PlaceOrderRequest) returns (PlaceOrderResponse);
+
+    rpc CancelOrder (CancelOrderRequest) returns (CancelOrderResponse);
+
+    // Топ-N уровней стакана (для клиентов, отдаётся через Order Service).
+    rpc GetOrderBook (GetOrderBookRequest) returns (GetOrderBookResponse);
+}
+
+message PlaceOrderRequest {
+    string                       order_id = 1;
+    string                       user_id  = 2;
+    string                       symbol   = 3;
+    exchange.models.v1.Side      side     = 4;
+    exchange.models.v1.OrderType type     = 5;
+    string                       price    = 6;
+    string                       quantity = 7;
+}
+
+message PlaceOrderResponse {
+    exchange.models.v1.OrderStatus status          = 1;
+    string                         filled_quantity = 2;
+}
+
+message CancelOrderRequest {
+    string order_id = 1;
+    string symbol   = 2;
+}
+
+message CancelOrderResponse {
+    exchange.models.v1.OrderStatus status = 1;
+}
+
+message GetOrderBookRequest {
+    string symbol = 1;
+    uint32 levels = 2;
+}
+
+message PriceLevel {
+    string price    = 1;
+    string quantity = 2;
+}
+
+message GetOrderBookResponse {
+    repeated PriceLevel bids = 1;
+    repeated PriceLevel asks = 2;
+}

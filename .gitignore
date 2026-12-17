@@ -1,0 +1,15 @@
+# Go
+/bin/
+*.test
+*.out
+coverage.out
+
+# IDE / OS
+.idea/
+.DS_Store
+.vscode/*
+!.vscode/launch.json
+
+# Локальные конфиги с секретами (если появятся)
+configs/*.local.yaml
+.env

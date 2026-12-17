@@ -1,0 +1,30 @@
+database:
+  host: "localhost"
+  port: 5432
+  username: "admin"
+  password: "admin"
+  name: "order_db"
+  ssl_mode: "disable"
+
+kafka:
+  host: "localhost"
+  port: 9092
+  trades_topic: "trades"
+  order_events_topic: "order-events"
+  consumer_group: "order-service"
+
+redis:
+  host: "localhost"
+  port: 6379
+  password: ""
+  db: 0
+
+grpc:
+  port: 50051                         # gRPC Order Service
+  http_port: 8080                     # REST gateway + swagger
+  matching_addr: "localhost:50052"    # куда ходит Order Service по gRPC
+  swagger_path: "./internal/pb/swagger/order_api/order.swagger.json"
+
+order:
+  idempotency_ttl_seconds: 86400      # 24 часа
+  max_quantity: "1000000"

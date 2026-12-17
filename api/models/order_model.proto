@@ -1,0 +1,40 @@
+syntax = "proto3";
+
+package exchange.models.v1;
+option go_package = "exchange/internal/pb/models";
+
+enum Side {
+    SIDE_UNSPECIFIED = 0;
+    SIDE_BUY         = 1;
+    SIDE_SELL        = 2;
+}
+
+enum OrderType {
+    ORDER_TYPE_UNSPECIFIED = 0;
+    ORDER_TYPE_LIMIT       = 1;
+    ORDER_TYPE_MARKET      = 2;
+}
+
+enum OrderStatus {
+    ORDER_STATUS_UNSPECIFIED      = 0;
+    ORDER_STATUS_NEW              = 1;
+    ORDER_STATUS_OPEN             = 2;
+    ORDER_STATUS_PARTIALLY_FILLED = 3;
+    ORDER_STATUS_FILLED           = 4;
+    ORDER_STATUS_CANCELLED        = 5;
+    ORDER_STATUS_REJECTED         = 6;
+}
+
+// Цены и количества передаются строками (decimal), а не float, чтобы не терять точность.
+message OrderModel {
+    string      id              = 1;
+    string      client_order_id = 2;
+    string      user_id         = 3;
+    string      symbol          = 4;
+    Side        side            = 5;
+    OrderType   type            = 6;
+    string      price           = 7;  // пусто для market
+    string      quantity        = 8;
+    string      filled_quantity = 9;
+    OrderStatus status          = 10;
+}

@@ -1,0 +1,57 @@
+package orderService
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"exchange/internal/order/models"
+)
+
+var ErrNotImplemented = errors.New("not implemented")
+
+// OrderStorage: Postgres (users, accounts, orders, processed_events).
+type OrderStorage interface {
+	GetOrder(ctx context.Context, orderID string) (*models.Order, error)
+	// CreateOrderWithReserve в ОДНОЙ транзакции резервирует баланс (available -> locked)
+	// и вставляет заявку. Если денег не хватает, возвращает ошибку.
+	CreateOrderWithReserve(ctx context.Context, order *models.Order) error
+	UpdateOrderStatus(ctx context.Context, orderID string, status models.OrderStatus) error
+	Deposit(ctx context.Context, userID, asset, amount string) (*models.Account, error)
+	// MarkEventProcessed возвращает false, если событие уже обрабатывалось (дубликат из Kafka).
+	MarkEventProcessed(ctx context.Context, consumer, eventID string) (bool, error)
+}
+
+// IdempotencyStore: Redis. SET NX по ключу client_order_id.
+type IdempotencyStore interface {
+	// Acquire возвращает false, если такой ключ уже есть (повторный запрос).
+	Acquire(ctx context.Context, key string, ttl time.Duration) (bool, error)
+	Release(ctx context.Context, key string) error
+}
+
+// MatchingClient: gRPC-клиент к Matching Service.
+type MatchingClient interface {
+	PlaceOrder(ctx context.Context, order *models.Order) (models.OrderStatus, error)
+	CancelOrder(ctx context.Context, orderID, symbol string) error
+}
+
+type OrderService struct {
+	storage        OrderStorage
+	idempotency    IdempotencyStore
+	matching       MatchingClient
+	idempotencyTTL time.Duration
+}
+
+func NewOrderService(
+	storage OrderStorage,
+	idempotency IdempotencyStore,
+	matching MatchingClient,
+	idempotencyTTL time.Duration,
+) *OrderService {
+	return &OrderService{
+		storage:        storage,
+		idempotency:    idempotency,
+		matching:       matching,
+		idempotencyTTL: idempotencyTTL,
+	}
+}

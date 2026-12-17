@@ -1,0 +1,25 @@
+package order_service_api
+
+import (
+	"context"
+
+	"exchange/internal/order/models"
+	orderpb "exchange/internal/pb/order_api"
+)
+
+type orderService interface {
+	PlaceOrder(ctx context.Context, order *models.Order) (*models.Order, error)
+	CancelOrder(ctx context.Context, userID, orderID string) error
+	GetOrder(ctx context.Context, orderID string) (*models.Order, error)
+	Deposit(ctx context.Context, userID, asset, amount string) (*models.Account, error)
+}
+
+// OrderServiceAPI реализует grpc OrderServiceServer.
+type OrderServiceAPI struct {
+	orderpb.UnimplementedOrderServiceServer
+	orderService orderService
+}
+
+func NewOrderServiceAPI(orderService orderService) *OrderServiceAPI {
+	return &OrderServiceAPI{orderService: orderService}
+}

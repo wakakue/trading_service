@@ -1,0 +1,80 @@
+syntax = "proto3";
+
+package exchange.order.v1;
+option go_package = "exchange/internal/pb/order_api";
+
+import "models/order_model.proto";
+import "google/api/annotations.proto";
+
+// Внешний API биржи. Доступен по gRPC и через REST (gRPC-Gateway).
+service OrderService {
+    rpc PlaceOrder (PlaceOrderRequest) returns (PlaceOrderResponse) {
+        option (google.api.http) = {
+            post: "/v1/orders"
+            body: "*"
+        };
+    }
+
+    rpc CancelOrder (CancelOrderRequest) returns (CancelOrderResponse) {
+        option (google.api.http) = {
+            post: "/v1/orders/cancel"
+            body: "*"
+        };
+    }
+
+    rpc GetOrder (GetOrderRequest) returns (GetOrderResponse) {
+        option (google.api.http) = {
+            get: "/v1/orders/{order_id}"
+        };
+    }
+
+    // Пополнение баланса: нужно, чтобы было с чем торговать (без платёжной системы).
+    rpc Deposit (DepositRequest) returns (DepositResponse) {
+        option (google.api.http) = {
+            post: "/v1/accounts/deposit"
+            body: "*"
+        };
+    }
+}
+
+message PlaceOrderRequest {
+    string                     client_order_id = 1;  // ключ идемпотентности
+    string                     user_id         = 2;
+    string                     symbol          = 3;
+    exchange.models.v1.Side      side          = 4;
+    exchange.models.v1.OrderType type          = 5;
+    string                     price           = 6;
+    string                     quantity        = 7;
+}
+
+message PlaceOrderResponse {
+    exchange.models.v1.OrderModel order = 1;
+}
+
+message CancelOrderRequest {
+    string user_id  = 1;
+    string order_id = 2;
+}
+
+message CancelOrderResponse {
+    exchange.models.v1.OrderModel order = 1;
+}
+
+message GetOrderRequest {
+    string order_id = 1;
+}
+
+message GetOrderResponse {
+    exchange.models.v1.OrderModel order = 1;
+}
+
+message DepositRequest {
+    string user_id = 1;
+    string asset   = 2;
+    string amount  = 3;
+}
+
+message DepositResponse {
+    string available = 1;
+    string locked    = 2;
+}

@@ -1,0 +1,20 @@
+packages:
+    exchange/internal/order/services/orderService:
+        config:
+            dir: "{{.InterfaceDir}}/mocks"
+            filename: "mocks.go"
+            pkgname: "mocks"
+            structname: "{{.InterfaceName}}"
+        interfaces:
+            OrderStorage:
+            IdempotencyStore:
+            MatchingClient:
+    exchange/internal/matching/engine:
+        config:
+            dir: "{{.InterfaceDir}}/mocks"
+            filename: "mocks.go"
+            pkgname: "mocks"
+            structname: "{{.InterfaceName}}"
+        interfaces:
+            OrderBook:
+            Store:

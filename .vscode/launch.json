@@ -1,0 +1,31 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "order-service",
+            "type": "go",
+            "request": "launch",
+            "mode": "debug",
+            "program": "${workspaceFolder}/cmd/order",
+            "env": {
+                "configPath": "${workspaceFolder}/configs/order-service.yaml"
+            }
+        },
+        {
+            "name": "matching-service",
+            "type": "go",
+            "request": "launch",
+            "mode": "debug",
+            "program": "${workspaceFolder}/cmd/matching",
+            "env": {
+                "configPath": "${workspaceFolder}/configs/matching-service.yaml"
+            }
+        }
+    ],
+    "compounds": [
+        {
+            "name": "both services",
+            "configurations": ["matching-service", "order-service"]
+        }
+    ]
+}
