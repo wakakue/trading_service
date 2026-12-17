@@ -37,11 +37,11 @@ logs:
 
 .PHONY: run-order
 run-order:
-	configPath=./configs/order-service.yaml go run ./cmd/order
+	go run ./cmd/order
 
 .PHONY: run-matching
 run-matching:
-	configPath=./configs/matching-service.yaml go run ./cmd/matching
+	go run ./cmd/matching
 
 .PHONY: test
 test:

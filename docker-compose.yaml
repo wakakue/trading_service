@@ -3,7 +3,7 @@
 services:
   redis:
     image: redis:7-alpine
-    container_name: exchange-redis
+    container_name: redis
     restart: unless-stopped
     ports:
       - "6379:6379"
@@ -19,14 +19,14 @@ services:
 
   postgres:
     image: postgres:15-alpine
-    container_name: exchange-postgres
+    container_name: postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: admin
       POSTGRES_PASSWORD: admin
-      POSTGRES_DB: postgres
+      POSTGRES_DB: trading_service
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       # создаёт order_db и matching_db при первом запуске
@@ -41,7 +41,7 @@ services:
 
   kafka:
     image: apache/kafka:3.9.0
-    container_name: exchange-kafka
+    container_name: kafka
     environment:
       - CLUSTER_ID=5L6g3nShT-eMCtK--X86sw
       - KAFKA_NODE_ID=1
@@ -68,7 +68,7 @@ services:
   # Разовый контейнер: создаёт топики с нужным числом партиций и завершается
   kafka-init:
     image: apache/kafka:3.9.0
-    container_name: exchange-kafka-init
+    container_name: kafka-init
     depends_on:
       - kafka
     restart: "no"
@@ -86,7 +86,7 @@ services:
 
   kafka-ui:
     image: provectuslabs/kafka-ui:latest
-    container_name: exchange-kafka-ui
+    container_name: kafka-ui
     depends_on:
       - kafka
     ports:

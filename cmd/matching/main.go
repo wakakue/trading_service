@@ -9,7 +9,12 @@ import (
 )
 
 func main() {
-	cfg, err := config.LoadConfig(os.Getenv("configPath"))
+	configPath := os.Getenv("configPath")
+	if configPath == "" {
+		configPath = "./configs/matching-service.yaml"
+	}
+
+	cfg, err := config.LoadConfig(configPath)
 	if err != nil {
 		panic(fmt.Sprintf("ошибка парсинга конфига, %v", err))
 	}
