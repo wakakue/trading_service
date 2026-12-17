@@ -32,7 +32,7 @@ services:
       # создаёт order_db и matching_db при первом запуске
       - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U admin"]
+      test: ["CMD-SHELL", "pg_isready -U admin -d trading_service"]
       interval: 5s
       timeout: 3s
       retries: 3
