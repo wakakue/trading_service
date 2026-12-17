@@ -8,6 +8,13 @@ import "google/api/annotations.proto";
 
 // Внешний API биржи. Доступен по gRPC и через REST (gRPC-Gateway).
 service OrderService {
+    rpc CreateUser (CreateUserRequest) returns (CreateUserResponse) {
+        option (google.api.http) = {
+            post: "/v1/users"
+            body: "*"
+        };
+    }
+
     rpc PlaceOrder (PlaceOrderRequest) returns (PlaceOrderResponse) {
         option (google.api.http) = {
             post: "/v1/orders"
@@ -35,6 +42,16 @@ service OrderService {
             body: "*"
         };
     }
+}
+
+message CreateUserRequest {
+    string email    = 1;
+    string password = 2;
+}
+
+message CreateUserResponse {
+    string id    = 1;
+    string email = 2;
 }
 
 message PlaceOrderRequest {

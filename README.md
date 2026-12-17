@@ -40,7 +40,7 @@ Market Data Service в проекте нет. Свечей нет, стакан 
 ## Структура репозитория
 
 ```
-api/                      .proto (+ google/api от преподавателя)
+api/                      .proto + google/api
 cmd/order, cmd/matching   точки входа сервисов
 config/                   загрузка yaml
 configs/                  order-service.yaml, matching-service.yaml
@@ -91,7 +91,7 @@ Kafka-консьюмер (ручной коммит), outbox relay, Redis-иде
 - [ ] Консьюмер `order-events` (по образцу `trades_consumer`)
 - [ ] Тесты движка (моки: `make mock`), нагрузочный тест, метрики
 
-## Принятые решения (можно обсудить с преподавателем)
+## Принятые решения
 
 - Один Go-модуль, два `cmd`: проще для курсовой, общий `internal/pb` и `internal/events`.
 - Отдельная БД у каждого сервиса; в `instruments` ключом служит `symbol` вместо `int id`, чтобы сервисы обменивались понятными строками.

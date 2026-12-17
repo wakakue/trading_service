@@ -10,7 +10,7 @@ import (
 )
 
 // TODO: смаппить req -> models.Order, вызвать s.orderService.PlaceOrder,
-// смаппить результат в orderpb.OrderModel (как mapStudentInfo в примере преподавателя).
+// смаппить результат в orderpb.OrderModel.
 func (s *OrderServiceAPI) PlaceOrder(ctx context.Context, req *orderpb.PlaceOrderRequest) (*orderpb.PlaceOrderResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "PlaceOrder: TODO")
 }

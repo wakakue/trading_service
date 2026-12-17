@@ -43,6 +43,13 @@ type Order struct {
 	UpdatedAt     time.Time
 }
 
+type User struct {
+	ID           string
+	Email        string
+	PasswordHash string
+	CreatedAt    time.Time
+}
+
 type Account struct {
 	UserID    string
 	Asset     string

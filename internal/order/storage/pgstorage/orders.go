@@ -9,7 +9,7 @@ import (
 
 var errNotImplemented = errors.New("not implemented")
 
-// TODO: GetOrder: SELECT по id (squirrel, как в примере преподавателя).
+// TODO: GetOrder: SELECT по id.
 func (s *PGstorage) GetOrder(ctx context.Context, orderID string) (*models.Order, error) {
 	return nil, errNotImplemented
 }

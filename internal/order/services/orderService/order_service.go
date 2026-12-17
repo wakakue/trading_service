@@ -12,6 +12,7 @@ var ErrNotImplemented = errors.New("not implemented")
 
 // OrderStorage: Postgres (users, accounts, orders, processed_events).
 type OrderStorage interface {
+	CreateUser(ctx context.Context, email, passwordHash string) (*models.User, error)
 	GetOrder(ctx context.Context, orderID string) (*models.Order, error)
 	// CreateOrderWithReserve в ОДНОЙ транзакции резервирует баланс (available -> locked)
 	// и вставляет заявку. Если денег не хватает, возвращает ошибку.

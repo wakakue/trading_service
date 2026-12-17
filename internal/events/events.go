@@ -1,5 +1,5 @@
 // Package events описывает сообщения, которые Matching Service публикует в Kafka,
-// а Order Service читает. Это контракт между сервисами: менять его нужно аккуратно.
+// Order Service читает. Это контракт между сервисами.
 package events
 
 import "time"
