@@ -2,6 +2,7 @@ package pgstorage
 
 import (
 	"context"
+	"strconv"
 
 	"exchange/internal/order/models"
 
@@ -17,8 +18,9 @@ func (s *PGstorage) CreateUser(ctx context.Context, email, passwordHash string) 
 		RETURNING id, email, password_hash, created_at`
 
 	user := &models.User{}
+	var id int64
 	err := s.db.QueryRow(ctx, query, email, passwordHash).Scan(
-		&user.ID, &user.Email, &user.PasswordHash, &user.CreatedAt,
+		&id, &user.Email, &user.PasswordHash, &user.CreatedAt,
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -26,5 +28,6 @@ func (s *PGstorage) CreateUser(ctx context.Context, email, passwordHash string) 
 		}
 		return nil, errors.Wrap(err, "create user")
 	}
+	user.ID = strconv.FormatInt(id, 10)
 	return user, nil
 }

@@ -1,5 +1,5 @@
 CREATE TABLE IF NOT EXISTS users (
-    id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id            BIGSERIAL PRIMARY KEY,
     email         VARCHAR(255) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
     created_at    TIMESTAMPTZ  NOT NULL DEFAULT now()
@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS instruments (
 
 CREATE TABLE IF NOT EXISTS accounts (
     id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id    UUID        NOT NULL REFERENCES users(id),
+    user_id    BIGINT       NOT NULL REFERENCES users(id),
     asset      VARCHAR(10) NOT NULL,
     available  NUMERIC(38,18) NOT NULL DEFAULT 0 CHECK (available >= 0),
     locked     NUMERIC(38,18) NOT NULL DEFAULT 0 CHECK (locked >= 0),
@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS accounts (
 CREATE TABLE IF NOT EXISTS orders (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     client_order_id VARCHAR(64) NOT NULL,
-    user_id         UUID        NOT NULL REFERENCES users(id),
+    user_id         BIGINT       NOT NULL REFERENCES users(id),
     symbol          VARCHAR(20) NOT NULL REFERENCES instruments(symbol),
     side            VARCHAR(4)  NOT NULL CHECK (side IN ('buy', 'sell')),
     type            VARCHAR(6)  NOT NULL CHECK (type IN ('limit', 'market')),

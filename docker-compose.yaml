@@ -39,9 +39,24 @@ services:
     networks:
       - exchange-net
 
+  # Разовый контейнер: чинит владельца volume kafka_data (образ работает под uid 1000,
+  # свежий named volume создаётся от root и Kafka не может в него писать)
+  kafka-data-init:
+    image: alpine:3.20
+    container_name: kafka-data-init
+    restart: "no"
+    volumes:
+      - kafka_data:/kafka
+    command: ["sh", "-c", "chown -R 1000:1000 /kafka"]
+    networks:
+      - exchange-net
+
   kafka:
     image: apache/kafka:3.9.0
     container_name: kafka
+    depends_on:
+      kafka-data-init:
+        condition: service_completed_successfully
     environment:
       - CLUSTER_ID=5L6g3nShT-eMCtK--X86sw
       - KAFKA_NODE_ID=1

@@ -4,8 +4,8 @@ CREATE TABLE IF NOT EXISTS trades (
     sequence     BIGINT         NOT NULL,           -- порядковый номер сделки в инструменте
     buy_order_id UUID           NOT NULL,
     sell_order_id UUID          NOT NULL,
-    buyer_id     UUID           NOT NULL,
-    seller_id    UUID           NOT NULL,
+    buyer_id     BIGINT         NOT NULL,
+    seller_id    BIGINT         NOT NULL,
     price        NUMERIC(38,18) NOT NULL,
     quantity     NUMERIC(38,18) NOT NULL,
     executed_at  TIMESTAMPTZ    NOT NULL DEFAULT now(),
@@ -16,7 +16,7 @@ CREATE INDEX IF NOT EXISTS idx_trades_symbol_time ON trades (symbol, executed_at
 -- Открытые заявки в книге: источник для восстановления Redis после падения
 CREATE TABLE IF NOT EXISTS book_orders (
     order_id   UUID PRIMARY KEY,
-    user_id    UUID           NOT NULL,
+    user_id    BIGINT         NOT NULL,
     symbol     VARCHAR(20)    NOT NULL,
     side       VARCHAR(4)     NOT NULL CHECK (side IN ('buy', 'sell')),
     price      NUMERIC(38,18) NOT NULL,
