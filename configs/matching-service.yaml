@@ -21,6 +21,7 @@ redis:
 
 grpc:
   port: 50052                         # gRPC Matching Service
+  http_port: 9091                     # /debug/vars (метрики expvar), 0 = выключено
 
 matching:
   symbols: ["BTCUSDT", "ETHUSDT"]

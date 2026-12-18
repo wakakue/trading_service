@@ -2,9 +2,11 @@ package bootstrap
 
 import (
 	"context"
+	"expvar"
 	"fmt"
 	"log/slog"
 	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
@@ -28,6 +30,18 @@ func AppRun(cfg *config.Config, e *engine.Engine, api *server.MatchingServiceAPI
 	}
 
 	go relay.Run(ctx)
+
+	// Простейшие метрики engine (expvar): /debug/vars на http_port.
+	if cfg.GRPC.HTTPPort > 0 {
+		mux := http.NewServeMux()
+		mux.Handle("/debug/vars", expvar.Handler())
+		go func() {
+			slog.Info("matching-service metrics listening", "port", cfg.GRPC.HTTPPort)
+			if err := http.ListenAndServe(fmt.Sprintf(":%d", cfg.GRPC.HTTPPort), mux); err != nil {
+				slog.Error("metrics server stopped", "error", err)
+			}
+		}()
+	}
 
 	lis, err := net.Listen("tcp", fmt.Sprintf(":%d", cfg.GRPC.Port))
 	if err != nil {

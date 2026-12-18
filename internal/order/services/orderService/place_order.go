@@ -10,7 +10,8 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-// PlaceOrder создаёт и резервирует limit-заявку. Передача заявки в Matching Service пока отключена.
+// PlaceOrder создаёт limit-заявку с резервированием средств и передаёт её
+// в Matching Service по gRPC, сохраняя итоговый статус и исполненный объём.
 func (s *OrderService) PlaceOrder(ctx context.Context, order *models.Order) (*models.Order, error) {
 	if order == nil {
 		return nil, errors.New("empty order")
@@ -52,7 +53,23 @@ func (s *OrderService) PlaceOrder(ctx context.Context, order *models.Order) (*mo
 		return nil, err
 	}
 
-	// TODO: после реализации Matching Client вызвать s.matching.PlaceOrder(ctx, created).
+	// Передаём заявку в Matching Service: он сматчит её и вернёт статус
+	// (open / partially_filled / filled) и исполненный объём.
+	status, filledQty, err := s.matching.PlaceOrder(ctx, created)
+	if err != nil {
+		// Матчинг недоступен: возвращаем резерв и помечаем заявку cancelled,
+		// чтобы средства не зависли в locked.
+		if rerr := s.storage.CancelOrderWithRelease(ctx, created.ID); rerr != nil {
+			return nil, fmt.Errorf("matching place order: %w (rollback failed: %v)", err, rerr)
+		}
+		_ = s.idempotency.Release(ctx, key)
+		return nil, fmt.Errorf("matching place order: %w", err)
+	}
+	if err := s.storage.UpdateOrderFill(ctx, created.ID, filledQty, status); err != nil {
+		return nil, err
+	}
+	created.Status = status
+	created.FilledQty = filledQty
 	return created, nil
 }
 

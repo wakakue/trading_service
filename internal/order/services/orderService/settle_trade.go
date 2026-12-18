@@ -4,20 +4,49 @@ import (
 	"context"
 
 	"exchange/internal/events"
+	"exchange/internal/order/models"
 )
 
-const consumerName = "order-service"
-
 // SettleTrade вызывается консьюмером Kafka для каждой сделки. Расчёты живут здесь,
-// отдельного Settlement Service нет.
-//
-// TODO (всё в одной транзакции Postgres):
-//  1. s.storage.MarkEventProcessed(ctx, consumerName, trade.EventID): если дубликат, выйти без ошибки
-//  2. покупатель: списать quote из locked, зачислить base в available
-//  3. продавец: списать base из locked, зачислить quote в available
-//  4. увеличить filled_quantity у обеих заявок, выставить статус partially_filled / filled
-//  5. если цена сделки лучше лимитной цены покупателя, вернуть разницу из locked в available
+// отдельного Settlement Service нет. Вся обработка — одна транзакция Postgres
+// (RecordTradeSettlement): идемпотентность по processed_events, движение средств,
+// filled_quantity и статус заявок.
 func (s *OrderService) SettleTrade(ctx context.Context, trade *events.TradeExecuted) error {
-	_ = consumerName
-	return ErrNotImplemented
+	_, err := s.storage.RecordTradeSettlement(ctx, trade)
+	return err
+}
+
+// HandleOrderEvent обрабатывает события order-events из Matching Service.
+// Статусы filled/partially_filled уже проставляет SettleTrade по сделкам,
+// поэтому здесь обновляем только accepted / cancelled / rejected.
+// Переходы guarded текущим статусом: дублированная доставка Kafka
+// (at-least-once) не должна откатывать более поздний статус.
+func (s *OrderService) HandleOrderEvent(ctx context.Context, ev *events.OrderEvent) error {
+	order, err := s.storage.GetOrder(ctx, ev.OrderID)
+	if err != nil {
+		return err
+	}
+
+	var allowed bool
+	var status models.OrderStatus
+	switch ev.Type {
+	case "accepted":
+		// new -> open (только если заявка ещё не получила финальный статус)
+		allowed = order.Status == models.StatusNew
+		status = models.StatusOpen
+	case "cancelled":
+		allowed = order.Status == models.StatusNew ||
+			order.Status == models.StatusOpen ||
+			order.Status == models.StatusPartiallyFilled
+		status = models.StatusCancelled
+	case "rejected":
+		allowed = order.Status == models.StatusNew || order.Status == models.StatusOpen
+		status = models.StatusRejected
+	default:
+		return nil // partially_filled / filled обрабатывает SettleTrade
+	}
+	if !allowed {
+		return nil
+	}
+	return s.storage.UpdateOrderStatus(ctx, ev.OrderID, status)
 }

@@ -26,7 +26,9 @@ func main() {
 	orderService := bootstrap.InitOrderService(pgStorage, redisStorage, matchingClient, cfg)
 	tradesProcessor := bootstrap.InitTradesProcessor(orderService)
 	tradesConsumer := bootstrap.InitTradesConsumer(cfg, tradesProcessor)
+	orderEventsProcessor := bootstrap.InitOrderEventsProcessor(orderService)
+	orderEventsConsumer := bootstrap.InitOrderEventsConsumer(cfg, orderEventsProcessor)
 	orderAPI := bootstrap.InitOrderServiceAPI(orderService)
 
-	bootstrap.AppRun(cfg, orderAPI, tradesConsumer)
+	bootstrap.AppRun(cfg, orderAPI, tradesConsumer, orderEventsConsumer)
 }

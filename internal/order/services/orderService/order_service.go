@@ -2,15 +2,13 @@ package orderService
 
 import (
 	"context"
-	"errors"
 	"time"
 
+	"exchange/internal/events"
 	"exchange/internal/order/models"
 )
 
-var ErrNotImplemented = errors.New("not implemented")
-
-// OrderStorage: Postgres (users, accounts, orders, processed_events).
+// OrderStorage: Postgres (users, accounts, orders, instruments, processed_events).
 type OrderStorage interface {
 	CreateUser(ctx context.Context, email, passwordHash string) (*models.User, error)
 	GetOrder(ctx context.Context, orderID int64) (*models.Order, error)
@@ -20,9 +18,15 @@ type OrderStorage interface {
 	// и вставляет заявку. Если денег не хватает, возвращает ошибку.
 	CreateOrderWithReserve(ctx context.Context, order *models.Order, instrument *models.Instrument) (*models.Order, error)
 	UpdateOrderStatus(ctx context.Context, orderID int64, status models.OrderStatus) error
+	// UpdateOrderFill обновляет filled_quantity и статус по ответу Matching Service.
+	UpdateOrderFill(ctx context.Context, orderID int64, filledQty string, status models.OrderStatus) error
 	Deposit(ctx context.Context, userID, asset, amount string) (*models.Account, error)
-	// MarkEventProcessed возвращает false, если событие уже обрабатывалось (дубликат из Kafka).
-	MarkEventProcessed(ctx context.Context, consumer, eventID string) (bool, error)
+	// CancelOrderWithRelease освобождает неисполненный остаток резерва
+	// (locked -> available) и ставит статус cancelled одной транзакцией.
+	CancelOrderWithRelease(ctx context.Context, orderID int64) error
+	// RecordTradeSettlement проводит расчёты по сделке из Kafka одной транзакцией.
+	// Возвращает false, если событие уже обрабатывалось (дубликат).
+	RecordTradeSettlement(ctx context.Context, trade *events.TradeExecuted) (bool, error)
 }
 
 // IdempotencyStore: Redis. SET NX по ключу client_order_id.
@@ -33,8 +37,9 @@ type IdempotencyStore interface {
 }
 
 // MatchingClient: gRPC-клиент к Matching Service.
+// PlaceOrder возвращает статус и исполненный объём после матчинга.
 type MatchingClient interface {
-	PlaceOrder(ctx context.Context, order *models.Order) (models.OrderStatus, error)
+	PlaceOrder(ctx context.Context, order *models.Order) (models.OrderStatus, string, error)
 	CancelOrder(ctx context.Context, orderID int64, symbol string) error
 }
 

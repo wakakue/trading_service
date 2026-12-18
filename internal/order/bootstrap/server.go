@@ -14,6 +14,7 @@ import (
 
 	"exchange/config"
 	server "exchange/internal/order/api/order_service_api"
+	ordereventsconsumer "exchange/internal/order/consumer/order_events_consumer"
 	tradesconsumer "exchange/internal/order/consumer/trades_consumer"
 	orderpb "exchange/internal/pb/order_api"
 
@@ -25,11 +26,12 @@ import (
 )
 
 // AppRun запускает консьюмер Kafka, gRPC-сервер и REST-gateway; останавливается по Ctrl+C / SIGTERM.
-func AppRun(cfg *config.Config, api *server.OrderServiceAPI, tradesConsumer *tradesconsumer.TradesConsumer) {
+func AppRun(cfg *config.Config, api *server.OrderServiceAPI, tradesConsumer *tradesconsumer.TradesConsumer, orderEventsConsumer *ordereventsconsumer.OrderEventsConsumer) {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
 	go tradesConsumer.Consume(ctx)
+	go orderEventsConsumer.Consume(ctx)
 
 	grpcServer, err := startGRPCServer(cfg, api)
 	if err != nil {

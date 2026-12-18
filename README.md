@@ -68,28 +68,57 @@ make run-order       # терминал 2
 
 - Swagger: http://localhost:8080/docs/index.html (после `make generate-api`)
 - Kafka UI: http://localhost:8081
-- Порты: Order gRPC `50051`, Order REST `8080`, Matching gRPC `50052`.
+- Порты: Order gRPC `50051`, Order REST `8080`, Matching gRPC `50052`, Matching metrics `9091`.
 - Podman: `make up COMPOSE=podman-compose`.
 - Полный сброс данных: `make reset`.
 
 Таблицы создаются автоматически при старте сервиса (`schema.sql` внутри `pgstorage`).
 
-## Что уже сделано, а что нужно реализовать
+## Что уже сделано
 
-Сделано: структура, конфиги, compose, proto, схемы БД, DI через `bootstrap`, graceful shutdown,
-Kafka-консьюмер (ручной коммит), outbox relay, Redis-идемпотентность, валидация заявки + тест.
+Реализовано всё из первоначального списка TODO:
 
-Помечено `TODO` в коде (ищется по `grep -rn TODO internal`):
+- [x] **Order storage**: `CreateOrderWithReserve`, `GetOrder`, `UpdateOrderStatus`,
+      `UpdateOrderFill`, `Deposit`, `CancelOrderWithRelease`, `RecordTradeSettlement`
+- [x] **Order service**: `PlaceOrder` (с вызовом Matching), `CancelOrder`, `SettleTrade`,
+      `HandleOrderEvent`
+- [x] **Order API** (`CancelOrder` и остальные RPC) и **matching client**: маппинг proto ↔ модели
+- [x] **Matching engine**: `Submit` (price-time priority), `Cancel`, `Recover`, seq-генератор
+- [x] **Redis книга заявок**: `Add`, `Remove`, `BestOpposite`, `Depth`
+- [x] **Matching storage**: `SaveTrades` (+ outbox в одной транзакции), `LoadOpenOrders`,
+      `SaveBookOrder`, `DeleteBookOrder`, `SaveOrderEvent`
+- [x] **Matching API**: хендлеры gRPC (`PlaceOrder`, `CancelOrder`, `GetOrderBook`)
+- [x] Консьюмер `order-events` (`internal/order/consumer/order_events_consumer`)
+- [x] Тесты движка (`internal/matching/engine/engine_test.go`, включая benchmark),
+      метрики engine через expvar на `grpc.http_port` matching-сервиса (`/debug/vars`)
 
-- [ ] **Order storage**: `CreateOrderWithReserve`, `GetOrder`, `UpdateOrderStatus`, `Deposit`, `MarkEventProcessed`
-- [ ] **Order service**: `PlaceOrder`, `CancelOrder`, `SettleTrade`
-- [ ] **Order API** и **matching client**: маппинг proto ↔ модели
-- [ ] **Matching engine**: `Submit` (price-time priority), `Cancel`, `Recover`
-- [ ] **Redis книга заявок**: `Add`, `Remove`, `BestOpposite`, `Depth`
-- [ ] **Matching storage**: `SaveTrades` (+ outbox в одной транзакции), `LoadOpenOrders`
-- [ ] **Matching API**: хендлеры gRPC
-- [ ] Консьюмер `order-events` (по образцу `trades_consumer`)
-- [ ] Тесты движка (моки: `make mock`), нагрузочный тест, метрики
+Осталось на будущее: DLQ для «ядовитых» Kafka-сообщений (сейчас пропускаются с логом),
+миграции вместо `schema.sql`, прометеевы метрики вместо expvar.
+
+### Ключевые решения
+
+- **Redis-книга**: ZSET `book:{symbol}:bids|asks` (score = цена) + HASH `order:{id}`.
+  Member = `"%020d:%d"` (seq, orderID): seq дополнен нулями, поэтому лексикографический
+  порядок member'ов = порядок по времени. Для asks `ZRANGE` сразу даёт старейшую заявку
+  лучшей цены; для bids `ZREVRANGE` переворачивает member'ы, поэтому `BestOpposite`
+  берёт минимальный seq среди member'ов лучшей цены через `ZRANGEBYSCORE`.
+  Stale-члены (без хэша) пропускаются и вычищаются.
+- **Seq** генерирует engine атомарным счётчиком; при `Recover` счётчик поднимается
+  до `MAX(seq)` из `book_orders`.
+- **`book_orders`** — источник для восстановления Redis-книги: `SaveTrades` в одной
+  транзакции пишет сделки, outbox-события `TradeExecuted` и итоговый `remaining`
+  всех затронутых заявок; `Cancel` удаляет строку и пишет `OrderEvent` в outbox.
+- **Расчёты (SettleTrade)** — одна транзакция: `processed_events` (идемпотентность),
+  движение средств, `filled_quantity` + статус. Покупатель: `locked -= L*qty`,
+  `available += (L - execPrice)*qty` (возврат улучшения цены), `available_base += qty`.
+  Продавец: `locked_base -= qty`, `available_quote += execPrice*qty`.
+- **Order-events**: engine публикует `accepted` / `partially_filled` / `filled` /
+  `cancelled`; консьюмер Order Service обновляет статус с guard по текущему статусу
+  (защита от дублей at-least-once). `filled`/`partially_filled` фактически ставит
+  `SettleTrade` — консьюмер их игнорирует.
+- **Отмена**: Order Service → Matching `Cancel` (идемпотентно) →
+  `CancelOrderWithRelease` (возврат резерва + статус). При ошибке Matching в
+  `PlaceOrder` резерв тоже освобождается (`CancelOrderWithRelease`).
 
 ## Принятые решения
 

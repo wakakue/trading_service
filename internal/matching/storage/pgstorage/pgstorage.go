@@ -12,10 +12,12 @@ import (
 var schemaSQL string
 
 type PGstorage struct {
-	db *pgxpool.Pool
+	db               *pgxpool.Pool
+	tradesTopic      string
+	orderEventsTopic string
 }
 
-func NewPGStorage(connString string) (*PGstorage, error) {
+func NewPGStorage(connString, tradesTopic, orderEventsTopic string) (*PGstorage, error) {
 	config, err := pgxpool.ParseConfig(connString)
 	if err != nil {
 		return nil, errors.Wrap(err, "ошибка парсинга конфига")
@@ -26,7 +28,7 @@ func NewPGStorage(connString string) (*PGstorage, error) {
 		return nil, errors.Wrap(err, "ошибка подключения")
 	}
 
-	storage := &PGstorage{db: db}
+	storage := &PGstorage{db: db, tradesTopic: tradesTopic, orderEventsTopic: orderEventsTopic}
 	if err := storage.initTables(); err != nil {
 		return nil, err
 	}
