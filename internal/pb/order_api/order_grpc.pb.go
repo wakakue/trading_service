@@ -33,10 +33,16 @@ const (
 //
 // Внешний API биржи. Доступен по gRPC и через REST (gRPC-Gateway).
 type OrderServiceClient interface {
+	// Регистрация нового пользователя. Возвращает идентификатор и email.
 	CreateUser(ctx context.Context, in *CreateUserRequest, opts ...grpc.CallOption) (*CreateUserResponse, error)
+	// Размещение заявки (limit или market). client_order_id — ключ идемпотентности:
+	// повторный запрос с тем же ключом не создаёт дубль.
 	PlaceOrder(ctx context.Context, in *PlaceOrderRequest, opts ...grpc.CallOption) (*PlaceOrderResponse, error)
+	// Отмена активной заявки пользователя. Возвращает заявку в финальном статусе.
 	CancelOrder(ctx context.Context, in *CancelOrderRequest, opts ...grpc.CallOption) (*CancelOrderResponse, error)
+	// Получение заявки по её идентификатору.
 	GetOrder(ctx context.Context, in *GetOrderRequest, opts ...grpc.CallOption) (*GetOrderResponse, error)
+	// Балансы пользователя по всем активам: доступно (available) и заблокировано в заявках (locked).
 	GetBalances(ctx context.Context, in *GetBalancesRequest, opts ...grpc.CallOption) (*GetBalancesResponse, error)
 	// Пополнение баланса: нужно, чтобы было с чем торговать (без платёжной системы).
 	Deposit(ctx context.Context, in *DepositRequest, opts ...grpc.CallOption) (*DepositResponse, error)
@@ -116,10 +122,16 @@ func (c *orderServiceClient) Deposit(ctx context.Context, in *DepositRequest, op
 //
 // Внешний API биржи. Доступен по gRPC и через REST (gRPC-Gateway).
 type OrderServiceServer interface {
+	// Регистрация нового пользователя. Возвращает идентификатор и email.
 	CreateUser(context.Context, *CreateUserRequest) (*CreateUserResponse, error)
+	// Размещение заявки (limit или market). client_order_id — ключ идемпотентности:
+	// повторный запрос с тем же ключом не создаёт дубль.
 	PlaceOrder(context.Context, *PlaceOrderRequest) (*PlaceOrderResponse, error)
+	// Отмена активной заявки пользователя. Возвращает заявку в финальном статусе.
 	CancelOrder(context.Context, *CancelOrderRequest) (*CancelOrderResponse, error)
+	// Получение заявки по её идентификатору.
 	GetOrder(context.Context, *GetOrderRequest) (*GetOrderResponse, error)
+	// Балансы пользователя по всем активам: доступно (available) и заблокировано в заявках (locked).
 	GetBalances(context.Context, *GetBalancesRequest) (*GetBalancesResponse, error)
 	// Пополнение баланса: нужно, чтобы было с чем торговать (без платёжной системы).
 	Deposit(context.Context, *DepositRequest) (*DepositResponse, error)

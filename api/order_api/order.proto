@@ -8,6 +8,7 @@ import "google/api/annotations.proto";
 
 // Внешний API биржи. Доступен по gRPC и через REST (gRPC-Gateway).
 service OrderService {
+    // Регистрация нового пользователя. Возвращает идентификатор и email.
     rpc CreateUser (CreateUserRequest) returns (CreateUserResponse) {
         option (google.api.http) = {
             post: "/v1/users"
@@ -15,6 +16,8 @@ service OrderService {
         };
     }
 
+    // Размещение заявки (limit или market). client_order_id — ключ идемпотентности:
+    // повторный запрос с тем же ключом не создаёт дубль.
     rpc PlaceOrder (PlaceOrderRequest) returns (PlaceOrderResponse) {
         option (google.api.http) = {
             post: "/v1/orders"
@@ -22,6 +25,7 @@ service OrderService {
         };
     }
 
+    // Отмена активной заявки пользователя. Возвращает заявку в финальном статусе.
     rpc CancelOrder (CancelOrderRequest) returns (CancelOrderResponse) {
         option (google.api.http) = {
             post: "/v1/orders/cancel"
@@ -29,12 +33,14 @@ service OrderService {
         };
     }
 
+    // Получение заявки по её идентификатору.
     rpc GetOrder (GetOrderRequest) returns (GetOrderResponse) {
         option (google.api.http) = {
             get: "/v1/orders/{order_id}"
         };
     }
 
+    // Балансы пользователя по всем активам: доступно (available) и заблокировано в заявках (locked).
     rpc GetBalances (GetBalancesRequest) returns (GetBalancesResponse) {
         option (google.api.http) = {
             get: "/v1/accounts/{user_id}/balances"

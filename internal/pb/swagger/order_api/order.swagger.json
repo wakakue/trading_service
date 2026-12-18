@@ -52,6 +52,7 @@
     },
     "/v1/accounts/{userId}/balances": {
       "get": {
+        "summary": "Балансы пользователя по всем активам: доступно (available) и заблокировано в заявках (locked).",
         "operationId": "OrderService_GetBalances",
         "responses": {
           "200": {
@@ -82,6 +83,7 @@
     },
     "/v1/orders": {
       "post": {
+        "summary": "Размещение заявки (limit или market). client_order_id — ключ идемпотентности:\nповторный запрос с тем же ключом не создаёт дубль.",
         "operationId": "OrderService_PlaceOrder",
         "responses": {
           "200": {
@@ -114,6 +116,7 @@
     },
     "/v1/orders/cancel": {
       "post": {
+        "summary": "Отмена активной заявки пользователя. Возвращает заявку в финальном статусе.",
         "operationId": "OrderService_CancelOrder",
         "responses": {
           "200": {
@@ -146,6 +149,7 @@
     },
     "/v1/orders/{orderId}": {
       "get": {
+        "summary": "Получение заявки по её идентификатору.",
         "operationId": "OrderService_GetOrder",
         "responses": {
           "200": {
@@ -177,6 +181,7 @@
     },
     "/v1/users": {
       "post": {
+        "summary": "Регистрация нового пользователя. Возвращает идентификатор и email.",
         "operationId": "OrderService_CreateUser",
         "responses": {
           "200": {

@@ -424,7 +424,7 @@ make run-order       # Order Service: gRPC :50051, REST :8080
 
 ## Ключевые решения
 
-- **Один Go-модуль, два `cmd`**: проще для курсовой; общий `internal/pb` и
+- **Один Go-модуль, два `cmd`**: общий `internal/pb` и
   `internal/events` как контракт между сервисами.
 - **Decimal-строки везде** (`shopspring/decimal`, `NUMERIC(38,18)` в БД):
   никакого `float` для цен и количеств — точность финансовых расчётов.
