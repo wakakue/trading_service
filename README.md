@@ -82,7 +82,7 @@ Matching Service, расчёты по сделкам выполняет Order Se
    `quantity`, для limit — положительная `price`; проверяет соответствие `price` шагу
    `tick_size` и `quantity` шагу `lot_size` из таблицы `instruments`.
    Market-заявки на этом этапе отклоняются (`market orders are not supported`).
-3. Идемпотентность: `SET idem:{user_id}:{client_order_id} 1 NX EX 86400` в Redis.
+3. Идемпотентность: `SET idem:{user_id}:{client_order_id} 1 NX EX 900` в Redis.
    Повторный запрос с тем же ключом → ошибка `duplicate order request`.
    Ключ освобождается, если транзакция или вызов Matching завершились ошибкой.
 4. `CreateOrderWithReserve` — **одна транзакция** Postgres: вставка в `orders`
@@ -350,7 +350,7 @@ grpc:
   matching_addr # только order: адрес Matching Service
   swagger_path  # только order: путь к order.swagger.json
 order:              # только order-service
-  idempotency_ttl_seconds: 86400
+  idempotency_ttl_seconds: 900        # 15 минут
   max_quantity: "1000000"
 matching:           # только matching-service
   symbols: ["BTCUSDT", "ETHUSDT"]
@@ -450,7 +450,7 @@ make run-order       # Order Service: gRPC :50051, REST :8080
 
 ## Ограничения и roadmap
 
-Известные упрощения (осознанные для курсовой):
+Известные упрощения:
 
 - Market-заявки: матчинг поддерживает, но Order Service их отклоняет
   (`market orders are not supported`).
