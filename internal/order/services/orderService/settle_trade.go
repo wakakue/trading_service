@@ -18,7 +18,7 @@ func (s *OrderService) SettleTrade(ctx context.Context, trade *events.TradeExecu
 
 // HandleOrderEvent обрабатывает события order-events из Matching Service.
 // Статусы filled/partially_filled уже проставляет SettleTrade по сделкам,
-// поэтому здесь обновляем только accepted / cancelled / rejected.
+// поэтому здесь обновляем только accepted / cancelled / expired / rejected.
 // Переходы guarded текущим статусом: дублированная доставка Kafka
 // (at-least-once) не должна откатывать более поздний статус.
 func (s *OrderService) HandleOrderEvent(ctx context.Context, ev *events.OrderEvent) error {
@@ -29,16 +29,18 @@ func (s *OrderService) HandleOrderEvent(ctx context.Context, ev *events.OrderEve
 
 	var allowed bool
 	var status models.OrderStatus
+	releaseFunds := false
 	switch ev.Type {
 	case "accepted":
 		// new -> open (только если заявка ещё не получила финальный статус)
 		allowed = order.Status == models.StatusNew
 		status = models.StatusOpen
-	case "cancelled":
+	case "cancelled", "expired":
 		allowed = order.Status == models.StatusNew ||
 			order.Status == models.StatusOpen ||
 			order.Status == models.StatusPartiallyFilled
 		status = models.StatusCancelled
+		releaseFunds = true // вернуть неисполненный остаток резерва (locked -> available)
 	case "rejected":
 		allowed = order.Status == models.StatusNew || order.Status == models.StatusOpen
 		status = models.StatusRejected
@@ -47,6 +49,9 @@ func (s *OrderService) HandleOrderEvent(ctx context.Context, ev *events.OrderEve
 	}
 	if !allowed {
 		return nil
+	}
+	if releaseFunds {
+		return s.storage.CancelOrderWithRelease(ctx, ev.OrderID)
 	}
 	return s.storage.UpdateOrderStatus(ctx, ev.OrderID, status)
 }

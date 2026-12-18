@@ -73,6 +73,7 @@ type fakeStore struct {
 	deleted    []int64
 	events     []string
 	openOrders []*models.Order
+	expired    []*models.Order
 	saveErr    error
 }
 
@@ -96,6 +97,9 @@ func (s *fakeStore) SaveOrderEvent(_ context.Context, _ string, _ int64, t strin
 }
 func (s *fakeStore) LoadOpenOrders(_ context.Context) ([]*models.Order, error) {
 	return s.openOrders, nil
+}
+func (s *fakeStore) LoadExpiredBookOrders(_ context.Context, _ time.Time) ([]*models.Order, error) {
+	return s.expired, nil
 }
 
 func dec(s string) decimal.Decimal {
@@ -257,6 +261,47 @@ func TestCancel(t *testing.T) {
 	}
 	if len(store.events) != 1 || store.events[0] != "cancelled" {
 		t.Fatalf("expected cancelled order event, got %v", store.events)
+	}
+}
+
+func TestExpireStale(t *testing.T) {
+	book := newFakeBook()
+	store := &fakeStore{
+		expired: []*models.Order{
+			limitOrder(1, models.SideSell, "100", "1", 1),
+			limitOrder(2, models.SideBuy, "90", "2", 2),
+		},
+	}
+	e := NewEngine(book, store)
+	ctx := context.Background()
+
+	// Заявки есть в Postgres-книге восстановления и в Redis-книге.
+	book.Add(ctx, limitOrder(1, models.SideSell, "100", "1", 1))
+	book.Add(ctx, limitOrder(3, models.SideBuy, "80", "1", 3)) // свежая, не expired
+
+	n, err := e.ExpireStale(ctx, 15*time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n != 2 {
+		t.Fatalf("expired %d orders, want 2", n)
+	}
+	if _, ok := book.orders[1]; ok {
+		t.Fatal("expired order still in book")
+	}
+	if _, ok := book.orders[2]; ok {
+		t.Fatal("expired order 2 still in book")
+	}
+	if _, ok := book.orders[3]; !ok {
+		t.Fatal("fresh order was removed")
+	}
+	if len(store.deleted) != 2 {
+		t.Fatalf("DeleteBookOrder calls = %v", store.deleted)
+	}
+	for _, ev := range store.events {
+		if ev != "expired" {
+			t.Fatalf("expected expired event, got %v", store.events)
+		}
 	}
 }
 

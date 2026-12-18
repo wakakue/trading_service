@@ -26,5 +26,5 @@ grpc:
   swagger_path: "./internal/pb/swagger/order_api/order.swagger.json"
 
 order:
-  idempotency_ttl_seconds: 86400      # 24 часа
+  idempotency_ttl_seconds: 900        # 15 минут
   max_quantity: "1000000"

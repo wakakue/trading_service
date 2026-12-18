@@ -57,6 +57,10 @@ type MatchingSettings struct {
 	Symbols              []string `yaml:"symbols"`
 	OutboxPollIntervalMs int      `yaml:"outbox_poll_interval_ms"`
 	OutboxBatchSize      int      `yaml:"outbox_batch_size"`
+	// OrderTTLSeconds: через сколько секунд неисполненный остаток заявки
+	// снимается с книги (статус expired, резерв возвращается через order-events).
+	// 0 = авто-экспирация выключена.
+	OrderTTLSeconds int `yaml:"order_ttl_seconds"`
 }
 
 func LoadConfig(filename string) (*Config, error) {

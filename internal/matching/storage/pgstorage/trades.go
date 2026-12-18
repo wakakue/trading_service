@@ -212,7 +212,25 @@ func (s *PGstorage) LoadOpenOrders(ctx context.Context) ([]*models.Order, error)
 		return nil, errors.Wrap(err, "load open orders")
 	}
 	defer rows.Close()
+	return scanBookOrders(rows)
+}
 
+// LoadExpiredBookOrders возвращает заявки, пролежавшие в книге дольше cutoff
+// (remaining > 0): их снимает expiry-sweeper движка.
+func (s *PGstorage) LoadExpiredBookOrders(ctx context.Context, cutoff time.Time) ([]*models.Order, error) {
+	rows, err := s.db.Query(ctx, `
+		SELECT order_id, user_id, symbol, side, price::text, remaining::text, seq, created_at
+		FROM book_orders
+		WHERE remaining > 0 AND created_at < $1
+		ORDER BY seq`, cutoff)
+	if err != nil {
+		return nil, errors.Wrap(err, "load expired book orders")
+	}
+	defer rows.Close()
+	return scanBookOrders(rows)
+}
+
+func scanBookOrders(rows pgx.Rows) ([]*models.Order, error) {
 	var orders []*models.Order
 	for rows.Next() {
 		var o models.Order

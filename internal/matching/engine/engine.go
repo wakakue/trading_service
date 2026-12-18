@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -43,6 +44,8 @@ type Store interface {
 	SaveOrderEvent(ctx context.Context, symbol string, orderID int64, eventType string) error
 	// LoadOpenOrders нужен для восстановления книги после перезапуска.
 	LoadOpenOrders(ctx context.Context) ([]*models.Order, error)
+	// LoadExpiredBookOrders возвращает заявки старше cutoff: их снимает expiry-sweeper.
+	LoadExpiredBookOrders(ctx context.Context, cutoff time.Time) ([]*models.Order, error)
 }
 
 type Engine struct {
@@ -201,6 +204,12 @@ func (e *Engine) Submit(ctx context.Context, o *models.Order) ([]*models.Trade, 
 
 // Cancel убирает заявку из книги (Redis + book_orders) и пишет order-events "cancelled".
 func (e *Engine) Cancel(ctx context.Context, symbol string, orderID int64) error {
+	return e.cancel(ctx, symbol, orderID, "cancelled")
+}
+
+// cancel общий код отмены: вызывается под мьютексом символа.
+// eventType — "cancelled" (явная отмена) или "expired" (истёк TTL в книге).
+func (e *Engine) cancel(ctx context.Context, symbol string, orderID int64, eventType string) error {
 	l := e.lockFor(symbol)
 	l.Lock()
 	defer l.Unlock()
@@ -211,7 +220,25 @@ func (e *Engine) Cancel(ctx context.Context, symbol string, orderID int64) error
 	if err := e.store.DeleteBookOrder(ctx, orderID); err != nil {
 		return err
 	}
-	return e.store.SaveOrderEvent(ctx, symbol, orderID, "cancelled")
+	return e.store.SaveOrderEvent(ctx, symbol, orderID, eventType)
+}
+
+// ExpireStale снимает с книги заявки, пролежавшие дольше ttl (по created_at
+// в book_orders), и пишет order-events "expired". Возвращает число снятых заявок.
+// Ошибки по отдельным заявкам не прерывают проход: заявка будет повторена
+// на следующем тике, если всё ещё просрочена.
+func (e *Engine) ExpireStale(ctx context.Context, ttl time.Duration) (int, error) {
+	orders, err := e.store.LoadExpiredBookOrders(ctx, time.Now().Add(-ttl))
+	if err != nil {
+		return 0, err
+	}
+	var errs []error
+	for _, o := range orders {
+		if err := e.cancel(ctx, o.Symbol, o.ID, "expired"); err != nil {
+			errs = append(errs, fmt.Errorf("expire order %d: %w", o.ID, err))
+		}
+	}
+	return len(orders) - len(errs), errors.Join(errs...)
 }
 
 func (e *Engine) Depth(ctx context.Context, symbol string, levels int) ([]models.Level, []models.Level, error) {

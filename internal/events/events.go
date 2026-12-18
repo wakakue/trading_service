@@ -25,6 +25,6 @@ type OrderEvent struct {
 	EventID    string    `json:"event_id"`
 	OrderID    int64     `json:"order_id"`
 	Symbol     string    `json:"symbol"`
-	Type       string    `json:"type"` // accepted | partially_filled | filled | cancelled | rejected
+	Type       string    `json:"type"` // accepted | partially_filled | filled | cancelled | expired | rejected
 	OccurredAt time.Time `json:"occurred_at"`
 }

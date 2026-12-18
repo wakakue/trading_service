@@ -140,6 +140,15 @@ Matching Service, расчёты по сделкам выполняет Order Se
    (`locked → available` по оставшемуся количеству) + статус `cancelled`.
    Уже `filled`/`cancelled` заявку отменить нельзя.
 
+### Авто-экспирация заявок (order_ttl_seconds)
+
+Expiry-sweeper Matching Service (тик 10 с) выбирает из `book_orders` заявки
+с `created_at` старше `matching.order_ttl_seconds` (900 = 15 минут) и под
+мьютексом символа снимает их: Redis-книга + `book_orders` + событие `expired`
+в outbox. Консьюмер order-events обрабатывает `expired` как `cancelled`:
+`CancelOrderWithRelease` возвращает неисполненный остаток резерва
+(`locked → available`) и ставит статус `cancelled`. `0` выключает экспирацию.
+
 ### Обновление статусов (order-events)
 
 Второй консьюмер Order Service читает топик `order-events` и вызывает
@@ -149,7 +158,7 @@ Matching Service, расчёты по сделкам выполняет Order Se
 | Событие | Переход | Guard (текущий статус) |
 |---|---|---|
 | `accepted` | `new → open` | только из `new` |
-| `cancelled` | → `cancelled` | из `new`/`open`/`partially_filled` |
+| `cancelled`, `expired` | → `cancelled` + возврат резерва (`CancelOrderWithRelease`) | из `new`/`open`/`partially_filled` |
 | `rejected` | → `rejected` | из `new`/`open` |
 
 Guard по текущему статусу защищает от дублей at-least-once: поздний дубликат
@@ -279,7 +288,7 @@ curl -X POST http://localhost:8080/v1/orders \
   "event_id": "uuid",
   "order_id": 10,
   "symbol": "BTCUSDT",
-  "type": "accepted",            // accepted | partially_filled | filled | cancelled | rejected
+  "type": "accepted",            // accepted | partially_filled | filled | cancelled | expired | rejected
   "occurred_at": "2026-12-18T10:00:00Z"
 }
 ```
@@ -356,6 +365,7 @@ matching:           # только matching-service
   symbols: ["BTCUSDT", "ETHUSDT"]
   outbox_poll_interval_ms: 200
   outbox_batch_size: 100
+  order_ttl_seconds: 900        # 15 минут до авто-снятия заявки с книги (0 = off)
 ```
 
 Дефолтные значения для локальной разработки — в файлах `configs/*.yaml`
