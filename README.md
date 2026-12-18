@@ -388,6 +388,10 @@ make init
 # 3. Запуск сервисов (два терминала)
 make run-matching    # Matching Service: gRPC :50052, метрики :9091
 make run-order       # Order Service: gRPC :50051, REST :8080
+
+# 4. Тестовые пользователи (опционально): user1..userN@example.com,
+#    пароль password123; DEPOSIT=1 пополняет USDT и BTC
+make seed-users COUNT=3 DEPOSIT=1
 ```
 
 Таблицы создаются автоматически при старте (`schema.sql` внутри `pgstorage`),
@@ -412,6 +416,7 @@ make run-order       # Order Service: gRPC :50051, REST :8080
 | `make reset` | `down -v`: снести контейнеры вместе с данными |
 | `make logs` | логи контейнеров |
 | `make run-order` / `make run-matching` | запуск сервисов (`go run ./cmd/...`) |
+| `make seed-users` | тестовые пользователи через REST API (`COUNT=5`, `DEPOSIT=1` — с пополнением) |
 | `make generate-api` | protoc → `internal/pb` (gRPC + gateway + swagger) |
 | `make install-tools` | установить protoc-gen-go, protoc-gen-go-grpc, protoc-gen-grpc-gateway, protoc-gen-openapiv2 |
 | `make tidy` | `go mod tidy` |
@@ -517,6 +522,7 @@ trading_service/
 ├── scripts/
 │   ├── command.mk             #   все make-цели
 │   ├── generate.sh            #   генерация pb + swagger
+│   ├── seed-users.sh          #   тестовые пользователи через REST API
 │   └── init-db.sql            #   CREATE DATABASE order_db / matching_db
 ├── docker-compose.yaml        #   postgres, redis, kafka, kafka-ui
 ├── .mockery.yaml              #   конфиг генерации моков

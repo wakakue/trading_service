@@ -51,6 +51,10 @@ test:
 cov:
 	go test -cover ./...
 
+.PHONY: seed-users
+seed-users: ## создать тестовых пользователей через REST API (COUNT=5 DEPOSIT=1)
+	./scripts/seed-users.sh $(or $(COUNT),5) $(if $(filter 1 true yes,$(DEPOSIT)),--with-deposit)
+
 .PHONY: mock
 mock:
 	mockery
